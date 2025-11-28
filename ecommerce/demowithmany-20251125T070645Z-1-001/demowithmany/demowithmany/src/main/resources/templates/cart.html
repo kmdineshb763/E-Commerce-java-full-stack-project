@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Your Cart</title>
+    <style>
+        table {
+            width: 70%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+        table, th, td {
+            border: 1px solid #333;
+            padding: 8px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+<div th:insert="fragments :: header"></div>
+
+<h1>Your Cart</h1>
+
+<!-- If cart empty -->
+<div th:if="${#lists.isEmpty(items)}">
+    <p>Your cart is empty.</p>
+</div>
+
+<!-- If cart has items -->
+<div th:unless="${#lists.isEmpty(items)}">
+
+    <table>
+        <thead>
+        <tr>
+            <th>Product</th>
+            <th>Price each</th>
+            <th>Quantity</th>
+            <th>Subtotal</th>
+            <th>Actions</th>
+        </tr>
+        </thead>
+
+        <tbody>
+        <tr th:each="item : ${items}">
+            <td th:text="${item.product.name}"></td>
+            <td>₹<span th:text="${item.product.price}"></span></td>
+
+            <!-- Update Quantity -->
+            <td>
+                <form th:action="@{/cart/update}" method="post" style="display:inline;">
+                    <input type="hidden" name="cartItemId" th:value="${item.id}" />
+                    <input type="number" name="quantity" th:value="${item.quantity}" min="1" />
+                    <button type="submit">Update</button>
+                </form>
+            </td>
+
+            <!-- Subtotal -->
+            <td>
+                ₹<span th:text="${item.product.price.multiply(T(java.math.BigDecimal).valueOf(item.quantity))}"></span>
+            </td>
+
+            <!-- Remove Item -->
+            <td>
+                <form th:action="@{/cart/remove/{id}(id=${item.id})}" method="post">
+                    <button type="submit" style="color:red;">Remove</button>
+                </form>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+
+    <!-- Total Calculation -->
+    <p>
+        <strong>Total:</strong>
+        ₹<span th:text="${items
+           .stream()
+           .map(i -> i.product.price.multiply(T(java.math.BigDecimal).valueOf(i.quantity)))
+           .reduce(T(java.math.BigDecimal).ZERO, (a,b) -> a.add(b))}">
+        </span>
+    </p>
+
+    <!-- Place Order -->
+    <form th:action="@{/order/place}" method="post">
+        <button type="submit">Place Order</button>
+    </form>
+
+</div>
+
+<div th:insert="fragments :: footer"></div>
+
+</body>
+</html>
